@@ -4,7 +4,7 @@ export default function Footer() {
   return (
     <footer className="bg-charcoal-950 text-slate-300 border-t border-slate-800 mt-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8">
           <div className="space-y-3">
             <div className="flex items-center gap-3">
               <span className="p-1 rounded-xl bg-white inline-flex items-center justify-center shrink-0">
@@ -35,6 +35,26 @@ export default function Footer() {
               <li><Link href="/my-orders" className="hover:text-tealbrand-400">Track My Orders</Link></li>
               <li><Link href="/order?mode=cad" className="hover:text-tealbrand-400">Upload DXF / CAD File</Link></li>
               <li><Link href="/order?mode=image" className="hover:text-tealbrand-400">Upload Reference Image</Link></li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-3">Founders</h3>
+            <ul className="space-y-2 text-xs text-slate-400">
+              <li>
+                <span className="font-semibold text-white">Ketan Kumar</span>
+                <br />
+                <a href="mailto:ketanpanchal669@gmail.com" className="hover:text-tealbrand-400 transition-colors">
+                  ketanpanchal669@gmail.com
+                </a>
+              </li>
+              <li>
+                <span className="font-semibold text-white">Shivam Kumar</span>
+                <br />
+                <a href="mailto:whosunny447@gmail.com" className="hover:text-tealbrand-400 transition-colors">
+                  whosunny447@gmail.com
+                </a>
+              </li>
             </ul>
           </div>
 
