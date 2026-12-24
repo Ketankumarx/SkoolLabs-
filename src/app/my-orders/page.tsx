@@ -7,6 +7,8 @@ export default function MyOrdersPage() {
   const supabase = createClient();
   const [user, setUser] = useState<any>(null);
   const [orders, setOrders] = useState<any[]>([]);
+  const [fullName, setFullName] = useState('');
+  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [mode, setMode] = useState<'login' | 'signup'>('login');
@@ -15,10 +17,11 @@ export default function MyOrdersPage() {
   async function loadUserAndOrders() {
     const { data: { user } } = await supabase.auth.getUser();
     setUser(user);
-    if (user) {
+    if (user?.email) {
       const { data } = await supabase
         .from('custom_orders')
         .select('*')
+        .eq('customer_email', user.email)
         .order('created_at', { ascending: false });
       setOrders(data || []);
     }
@@ -31,7 +34,16 @@ export default function MyOrdersPage() {
     setMsg('');
     const res = mode === 'login'
       ? await supabase.auth.signInWithPassword({ email, password })
-      : await supabase.auth.signUp({ email, password });
+      : await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: {
+              full_name: fullName,
+              phone: phone,
+            },
+          },
+        });
     if (res.error) setMsg(res.error.message);
     else { setMsg('Success!'); loadUserAndOrders(); }
   }
@@ -45,6 +57,26 @@ export default function MyOrdersPage() {
             <button type="button" onClick={() => setMode('signup')} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${mode === 'signup' ? 'bg-charcoal-900 text-white' : 'bg-slate-100'}`}>Sign Up</button>
           </div>
           <form onSubmit={handleAuth} className="space-y-3">
+            {mode === 'signup' && (
+              <>
+                <input
+                  type="text"
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Full Name"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+                />
+                <input
+                  type="tel"
+                  required
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="Phone / WhatsApp Number"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+                />
+              </>
+            )}
             <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
             <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
             {msg && <p className="text-xs text-tealbrand-700 font-semibold">{msg}</p>}
@@ -76,10 +108,6 @@ export default function MyOrdersPage() {
               <span className="px-2.5 py-0.5 rounded-full bg-tealbrand-50 text-tealbrand-700">{o.status}</span>
             </div>
             <p className="text-slate-600">{o.file_name} • {o.material} • {o.color} • Qty {o.quantity}</p>
-            <div className="flex justify-between pt-2 border-t border-slate-100">
-              <span>Tracking: <strong>{o.tracking_number || 'Pending dispatch'}</strong></span>
-              <span>Price: <strong>{o.quoted_price_inr ? `₹${o.quoted_price_inr}` : 'Confirming'}</strong></span>
-            </div>
           </div>
         ))
       )}
