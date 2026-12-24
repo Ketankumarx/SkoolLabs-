@@ -13,6 +13,8 @@ function OrderFormInner() {
   const [submitting, setSubmitting] = useState(false);
   const [orderCode, setOrderCode] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [pendingFormData, setPendingFormData] = useState<FormData | null>(null);
 
   const onFileChange = (f: File | null) => {
     setFile(f);
@@ -23,24 +25,32 @@ function OrderFormInner() {
     }
   };
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  function handleReviewClick(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
     if (!file) {
       setError('Please attach a CAD/DXF file or reference image.');
       return;
     }
+    const fd = new FormData(e.currentTarget);
+    fd.set('upload_type', mode === 'image' ? 'Reference Image' : 'CAD / 3D File');
+    fd.set('file', file);
+    setPendingFormData(fd);
+    setShowConfirmModal(true);
+  }
+
+  async function handleFinalSubmit() {
+    if (!pendingFormData) return;
+    setError(null);
     setSubmitting(true);
     try {
-      const fd = new FormData(e.currentTarget);
-      fd.set('upload_type', mode === 'image' ? 'Reference Image' : 'CAD / 3D File');
-      fd.set('file', file);
-
-      const res = await fetch('/api/orders', { method: 'POST', body: fd });
+      const res = await fetch('/api/orders', { method: 'POST', body: pendingFormData });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Could not submit order');
+      setShowConfirmModal(false);
       setOrderCode(data.orderCode);
     } catch (err: any) {
+      setShowConfirmModal(false);
       setError(err.message);
     } finally {
       setSubmitting(false);
@@ -52,14 +62,14 @@ function OrderFormInner() {
       <div className="max-w-2xl mx-auto px-4 py-16">
         <div className="p-8 rounded-2xl bg-tealbrand-50 border border-tealbrand-200 space-y-4">
           <div className="flex items-center gap-2 text-tealbrand-700 font-bold text-lg">
-            <CheckCircle2 className="w-6 h-6" /> Order Received Successfully!
+            <CheckCircle2 className="w-6 h-6" /> Order Request Received!
           </div>
           <p className="text-sm text-charcoal-800">
-            Your Order ID is <strong className="font-mono bg-white px-2.5 py-1 rounded border border-tealbrand-200">{orderCode}</strong>. Our team will inspect your uploaded file/image and contact you on WhatsApp/Email with the final price and dispatch timeline.
+            Your Order ID is <strong className="font-mono bg-white px-2.5 py-1 rounded border border-tealbrand-200">{orderCode}</strong>. Our team will inspect your uploaded file/image and contact you within <strong>12 hours</strong> on WhatsApp/Email with the final price and dispatch timeline.
           </p>
           <div className="flex gap-3 pt-2">
             <Link href="/my-orders" className="px-4 py-2.5 rounded-xl bg-charcoal-900 text-white text-xs font-semibold">Track in My Orders</Link>
-            <button type="button" onClick={() => { setOrderCode(null); setFile(null); setPreviewUrl(''); }} className="px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-semibold">Place Another Order</button>
+            <button type="button" onClick={() => { setOrderCode(null); setFile(null); setPreviewUrl(''); setPendingFormData(null); }} className="px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-semibold">Place Another Order</button>
           </div>
         </div>
       </div>
@@ -71,7 +81,7 @@ function OrderFormInner() {
       <span className="text-xs font-bold uppercase tracking-wider text-tealbrand-600">Custom Manufacturing Order</span>
       <h1 className="text-2xl sm:text-3xl font-extrabold text-charcoal-900 mt-1 mb-6">Place Your Custom Order</h1>
 
-      <form onSubmit={handleSubmit} className="p-6 sm:p-8 rounded-2xl border border-slate-200 bg-white shadow-sm space-y-6">
+      <form onSubmit={handleReviewClick} className="p-6 sm:p-8 rounded-2xl border border-slate-200 bg-white shadow-sm space-y-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <button type="button" onClick={() => setMode('cad')} className={`p-3.5 rounded-xl text-left transition ${mode === 'cad' ? 'border-2 border-tealbrand-600 bg-tealbrand-50/70' : 'border border-slate-200'}`}>
             <div className="flex items-center gap-2 text-sm font-bold"><FileCode2 className="w-4 h-4 text-tealbrand-600" /> Upload CAD / 3D File</div>
@@ -167,9 +177,60 @@ function OrderFormInner() {
 
         <button disabled={submitting} type="submit" className="w-full py-3.5 rounded-xl bg-charcoal-900 hover:bg-charcoal-800 text-white text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-50">
           <Send className="w-4 h-4 text-tealbrand-400" />
-          {submitting ? 'Uploading & Placing Order...' : 'Place Custom Order'}
+          Place Custom Order
         </button>
       </form>
+
+      {/* Focused Review & Confirm Modal */}
+      {showConfirmModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal-950/75 backdrop-blur-sm px-4">
+          <div className="w-full max-w-md rounded-2xl bg-charcoal-950 text-white border border-slate-800 shadow-2xl p-6 space-y-5">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex h-2.5 w-2.5 rounded-full bg-tealbrand-400 animate-pulse" />
+              <span className="text-xs font-bold uppercase tracking-wider text-tealbrand-400">
+                Review &amp; Confirm Order Request
+              </span>
+            </div>
+
+            <div className="p-4 rounded-xl bg-tealbrand-500/10 border border-tealbrand-400/40 space-y-1.5">
+              <h2 className="text-base font-extrabold text-white leading-snug">
+                No upfront payment today. Pricing is finalized after our team reviews your model.
+              </h2>
+              <p className="text-xs font-semibold text-tealbrand-300">
+                We will contact you within 12 hours with your final quote.
+              </p>
+            </div>
+
+            <div className="space-y-2 text-xs text-slate-300 leading-relaxed">
+              <p>
+                Because every custom 3D print is unique, our team inspects your model for <strong className="text-white">geometry, material weight, supports, and print time</strong> to give you an accurate, fair quote—never an automated guess.
+              </p>
+              <p>
+                Once you confirm below, your request enters our review queue. Your order will only be finalized for printing after you approve the quote we send. Please ensure your <strong className="text-white">mobile number &amp; email</strong> are accurate so we can reach you promptly.
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-3 pt-2">
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => setShowConfirmModal(false)}
+                className="w-full sm:w-1/2 py-3 rounded-xl border border-slate-700 text-slate-300 hover:bg-slate-800 text-xs font-semibold transition-colors disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={handleFinalSubmit}
+                className="w-full sm:w-1/2 py-3 rounded-xl bg-tealbrand-600 hover:bg-tealbrand-500 text-white text-xs font-bold transition-colors disabled:opacity-50"
+              >
+                {submitting ? 'Submitting...' : 'Confirm Order'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
