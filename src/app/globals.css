@@ -1,0 +1,10 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { scroll-behavior: smooth; }
+body { color: #111827; background: #ffffff; overflow-x: hidden; }
+.subtle-grid {
+  background-image: radial-gradient(rgba(15, 118, 110, 0.09) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
